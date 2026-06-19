@@ -1,0 +1,21 @@
+configs:
+  frps:
+    # inlined frps.toml; ${FRP_TOKEN} is substituted by compose at `up` time
+    content: |
+      bindPort = 7000
+      auth.method = "token"
+      auth.token  = "${FRP_TOKEN:?set FRP_TOKEN}"
+      # optional: only allow agents to request ports in this range
+      # allowPorts = [{ start = 6000, end = 6100 }]
+
+services:
+  frps:
+    image: snowdreamtech/frps:0.69.1-alpine
+    container_name: frps
+    restart: unless-stopped
+    # host networking: frps binds each agent's remote port (6001, 6002, ...) on
+    # demand, so we can't know/publish them up front.
+    network_mode: host
+    configs:
+      - source: frps
+        target: /etc/frp/frps.toml
