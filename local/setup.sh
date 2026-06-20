@@ -40,22 +40,34 @@ EOF
 # write frps.toml in a machine and run it: setup_frp_server <machine>
 setup_frp_server() {
   install_frp "$1"
-  orb -m "$1" -u root bash -c 'echo "bindPort = 7000" > /etc/frp/frps.toml'
+  orb -m "$1" -u root bash -s <<'CFG'
+cat > /etc/frp/frps.toml <<TOML
+bindPort = 7000
+allowPorts = [{ start = 6000, end = 6100 }]
+# admin API so we can list agents + their server-assigned ports from the server
+webServer.addr = "127.0.0.1"
+webServer.port = 7500
+webServer.user = "admin"
+webServer.password = "admin"
+TOML
+CFG
   service "$1" frps "/usr/local/bin/frps -c /etc/frp/frps.toml"
 }
 
-# install frp, write frpc.toml, run it: setup_frp_agent <machine> <frps-ip> <remote-port>
+# install frp, write frpc.toml, run it: setup_frp_agent <machine> <frps-ip>
+# remotePort = 0 -> the server picks a random free port (within allowPorts).
 setup_frp_agent() {
   install_frp "$1"
   orb -m "$1" -u root bash -s <<EOF
 cat > /etc/frp/frpc.toml <<CFG
 serverAddr = "$2"
 serverPort = 7000
+
 [[proxies]]
 name = "$1"
 type = "tcp"
 localPort = 22
-remotePort = $3
+remotePort = 0
 CFG
 EOF
   service "$1" frpc "/usr/local/bin/frpc -c /etc/frp/frpc.toml"
@@ -76,18 +88,19 @@ EOF
 setup_frp_server "$SERVER"
 IP=$(orb -m "$SERVER" hostname -I | awk '{print $1}')
 
-# 3. agents: frp-lab-agent-1 -> :6001, frp-lab-agent-2 -> :6002
-port=6000
+# 3. agents: each gets a server-assigned random port (no port chosen here)
 for m in "${AGENTS[@]}"; do
-  port=$((port+1))
   setup_ssh "$m"
-  setup_frp_agent "$m" "$IP" "$port"
+  setup_frp_agent "$m" "$IP"
 done
 
 echo
 echo "ready. ssh through frp:"
-port=6000
+sleep 3  # let agents register so the server can report their ports
+# ask the server for every agent + its assigned port (one proxy per line)
+proxies=$(orb -m "$SERVER" -u root bash -c \
+  'curl -s -u admin:admin http://127.0.0.1:7500/api/proxy/tcp | sed "s/},{/}\n{/g"')
 for m in "${AGENTS[@]}"; do
-  port=$((port+1))
-  echo "  ssh -p $port $USER@$IP   # $m"
+  port=$(printf '%s\n' "$proxies" | grep -F "\"$m\"" | grep -oE '"remotePort":[0-9]+' | head -1 | grep -oE '[0-9]+')
+  echo "  ssh -p ${port:-?} $USER@$IP   # $m"
 done
