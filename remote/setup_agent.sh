@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Run on a box you want to reach. Tunnels its sshd:22 out to the frp server.
 # The server assigns the remote port (random, within its allowPorts) — you don't pick it.
-#   SERVER_ADDR=1.2.3.4 TOKEN=samesecret ./agent.sh                  # tunnel sshd:22
-#   SERVER_ADDR=1.2.3.4 TOKEN=samesecret LOCAL_PORT=80 ./agent.sh    # tunnel a web app
+#   SERVER_ADDR=1.2.3.4 TOKEN=samesecret ./setup_agent.sh                  # tunnel sshd:22
+#   SERVER_ADDR=1.2.3.4 TOKEN=samesecret LOCAL_PORT=80 ./setup_agent.sh    # tunnel a web app
 set -euo pipefail
 
 FRP=0.69.1

@@ -41,7 +41,7 @@ own API fetch then fails with "URL cannot include credentials". Use the login pr
 On each box you want to reach (same `TOKEN` as the server):
 
 ```bash
-SERVER_ADDR=<server-public-ip> TOKEN=<same-secret> ./agent.sh
+SERVER_ADDR=<server-public-ip> TOKEN=<same-secret> ./setup_agent.sh
 ```
 
 The **server assigns the remote port** (random, within its `allowPorts`) — you
@@ -52,7 +52,7 @@ ssh -p <port> <user>@<server-public-ip>
 ```
 
 Defaults tunnel `sshd` (`TYPE=tcp`, `LOCAL_PORT=22`). Override to expose anything
-else on the box, e.g. a web app: `… LOCAL_PORT=80 ./agent.sh`. `AGENT_NAME` (frp
+else on the box, e.g. a web app: `… LOCAL_PORT=80 ./setup_agent.sh`. `AGENT_NAME` (frp
 `user`, defaults to the hostname) namespaces a box's proxies — the dashboard shows
 `${AGENT_NAME}.${LOCAL_PORT}`, so `AGENT_NAME=web01` gives `web01.22`, `web01.80`.
 
@@ -66,4 +66,4 @@ else on the box, e.g. a web app: `… LOCAL_PORT=80 ./agent.sh`. `AGENT_NAME` (f
 - `TOKEN` must match on server and every agent; it's the only thing stopping
   strangers from registering tunnels.
 - The agent box needs `sshd` running (it usually already does if you SSH to it).
-- `agent.sh` assumes a systemd Linux host; frp version is pinned via `FRP`.
+- `setup_agent.sh` assumes a systemd Linux host; frp version is pinned via `FRP`.
