@@ -44,8 +44,8 @@ setup_frp_server() {
 cat > /etc/frp/frps.toml <<TOML
 bindPort = 7000
 allowPorts = [{ start = 6000, end = 6100 }]
-# admin API so we can list agents + their server-assigned ports from the server
-webServer.addr = "127.0.0.1"
+# admin API + dashboard UI (http://<server-ip>:7500, login admin/admin)
+webServer.addr = "0.0.0.0"
 webServer.port = 7500
 webServer.user = "admin"
 webServer.password = "admin"
@@ -104,3 +104,6 @@ for m in "${AGENTS[@]}"; do
   port=$(printf '%s\n' "$proxies" | grep -F "\"$m\"" | grep -oE '"remotePort":[0-9]+' | head -1 | grep -oE '[0-9]+')
   echo "  ssh -p ${port:-?} $USER@$IP   # $m"
 done
+echo
+# use the IP (browsers don't resolve *.orb.local); creds inlined so it opens without a prompt
+echo "dashboard: http://admin:admin@$IP:7500"
