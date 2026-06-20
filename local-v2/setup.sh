@@ -2,7 +2,7 @@
 # Like local/ (OrbStack VMs you ssh into through frp) but exercises the real
 # deploy/ artifacts instead of inline config:
 #   - server VM runs frps via deploy/docker-compose.yml (Docker)
-#   - agent VMs run deploy/setup_agent.sh + deploy/setup_agent_proxy.sh
+#   - agent VMs run deploy/setup_agent.sh + deploy/setup_agent_proxy_with_ssh.sh
 # Same end result: ssh -p <server-assigned-port> into each agent VM.
 set -euo pipefail
 
@@ -27,22 +27,17 @@ orb -m "$SERVER" -u root bash -c "
 "
 IP=$(orb -m "$SERVER" hostname -I | awk '{print $1}')
 
-# install sshd in a machine and authorize your key (same as local/)
-setup_ssh() {
-  orb -m "$1" -u root bash -s <<EOF
-apt-get update -qq && apt-get install -y -qq openssh-server
-systemctl enable --now ssh
-install -d -m700 -o $USER -g $USER /home/$USER/.ssh
-grep -qxF '$KEY' /home/$USER/.ssh/authorized_keys 2>/dev/null || echo '$KEY' >> /home/$USER/.ssh/authorized_keys
-chown $USER:$USER /home/$USER/.ssh/authorized_keys; chmod 600 /home/$USER/.ssh/authorized_keys
-EOF
-}
-
-# 3. agents: sshd + the real deploy/ scripts (piped in: connect client, expose sshd:22)
+# 3. agents: copy the deploy/ scripts in and run them. setup_agent.sh connects the
+# client; setup_agent_proxy_with_ssh.sh installs sshd, authorizes our key, exposes it.
+# (copied in rather than piped because with_ssh calls its sibling by path)
 for m in "${AGENTS[@]}"; do
-  setup_ssh "$m"
-  orb -m "$m" env SERVER_ADDR="$IP" TOKEN="$TOKEN" AGENT_NAME="$m" bash -s < "$DEPLOY/setup_agent.sh"
-  orb -m "$m" env LOCAL_PORT=22 bash -s < "$DEPLOY/setup_agent_proxy.sh"
+  orb -m "$m" -u root mkdir -p /opt/frp-agent
+  for s in setup_agent.sh setup_agent_proxy.sh setup_agent_proxy_with_ssh.sh; do
+    orb -m "$m" -u root tee "/opt/frp-agent/$s" >/dev/null < "$DEPLOY/$s"
+  done
+  orb -m "$m" -u root bash -c 'chmod +x /opt/frp-agent/*.sh'
+  orb -m "$m" env SERVER_ADDR="$IP" TOKEN="$TOKEN" AGENT_NAME="$m" /opt/frp-agent/setup_agent.sh
+  orb -m "$m" env PUBKEY="$KEY" /opt/frp-agent/setup_agent_proxy_with_ssh.sh
 done
 
 # 4. discover the server-assigned ports from the frps dashboard API (on the server VM)
