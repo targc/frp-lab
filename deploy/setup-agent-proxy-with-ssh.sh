@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# setup-agent-proxy.sh + make this box ssh-ready first: install sshd and authorize
-# your public key(s), then expose sshd through frp. Run ./setup-agent.sh first.
+# setup-agent-proxy.sh + make this box ssh-ready first: install sshd, force-enable
+# public-key auth, authorize your public key(s), then expose sshd through frp.
+# Run ./setup-agent.sh first.
 #   PUBKEY="$(cat ~/.ssh/id_ed25519.pub)" ./setup-agent-proxy-with-ssh.sh
 set -euo pipefail
 
@@ -12,6 +13,18 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 command -v sshd >/dev/null 2>&1 || [ -x /usr/sbin/sshd ] || \
   { sudo apt-get update -qq && sudo apt-get install -y -qq openssh-server; }
 sudo systemctl enable --now ssh
+
+# ensure sshd actually accepts public-key auth (default is yes, but some images turn
+# it off). a drop-in overrides the main config; loaded via the `Include
+# /etc/ssh/sshd_config.d/*.conf` line modern OpenSSH ships with.
+sudo install -d -m755 /etc/ssh/sshd_config.d
+sudo tee /etc/ssh/sshd_config.d/10-frp-agent.conf >/dev/null <<SSHD
+PubkeyAuthentication yes
+AuthorizedKeysFile .ssh/authorized_keys
+SSHD
+sudo systemctl reload ssh 2>/dev/null || sudo systemctl restart ssh
+
+# your key(s) authorized for the current user (the account you'll ssh in as)
 install -d -m700 "$HOME/.ssh"
 AUTH="$HOME/.ssh/authorized_keys"
 while IFS= read -r k; do
