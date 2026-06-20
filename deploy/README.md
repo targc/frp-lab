@@ -74,6 +74,16 @@ there, then from anywhere:
 ssh -p <port> <user>@<server-public-ip>
 ```
 
+## Uninstall
+
+On an agent box, remove the frp client (leaves sshd / your keys alone):
+
+```bash
+./uninstall.sh
+```
+
+Tear down the server with `docker compose down` where `docker-compose.yml` lives.
+
 ## Notes
 
 - `frps` uses `network_mode: host` so it can bind each agent's remote port on
