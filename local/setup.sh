@@ -107,5 +107,6 @@ for m in "${AGENTS[@]}"; do
   echo "  ssh -p ${port:-?} $USER@$IP   # $m"
 done
 echo
-# use the IP (browsers don't resolve *.orb.local); creds inlined so it opens without a prompt
-echo "dashboard: http://admin:admin@$IP:7500"
+# plain URL + login prompt — inlining creds (admin:admin@) breaks the dashboard's
+# own api fetch ("URL cannot include credentials"). use the IP, browsers don't resolve *.orb.local
+echo "dashboard: http://$IP:7500   (login admin/admin)"

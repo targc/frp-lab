@@ -30,8 +30,11 @@ the server. Reach it through an SSH tunnel:
 
 ```bash
 ssh -L 7500:localhost:7500 <user>@<server>      # then open in a browser:
-# http://admin:<FRP_TOKEN>@localhost:7500
+# http://localhost:7500   (login: admin / <FRP_TOKEN>)
 ```
+
+Don't inline the credentials in the URL (`http://admin:pw@…`) — the dashboard's
+own API fetch then fails with "URL cannot include credentials". Use the login prompt.
 
 ## 2. Agents
 
