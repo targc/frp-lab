@@ -56,17 +56,19 @@ CFG
 
 # install frp, write frpc.toml, run it: setup_frp_agent <machine> <frps-ip>
 # remotePort = 0 -> the server picks a random free port (within allowPorts).
+# user = <machine> namespaces this client; dashboard shows "<machine>.<localPort>".
 setup_frp_agent() {
   install_frp "$1"
   orb -m "$1" -u root bash -s <<EOF
 cat > /etc/frp/frpc.toml <<CFG
 serverAddr = "$2"
 serverPort = 7000
+user       = "$1"
 
 [[proxies]]
-name = "$1"
-type = "tcp"
-localPort = 22
+name       = "22"
+type       = "tcp"
+localPort  = 22
 remotePort = 0
 CFG
 EOF
@@ -101,7 +103,7 @@ sleep 3  # let agents register so the server can report their ports
 proxies=$(orb -m "$SERVER" -u root bash -c \
   'curl -s -u admin:admin http://127.0.0.1:7500/api/proxy/tcp | sed "s/},{/}\n{/g"')
 for m in "${AGENTS[@]}"; do
-  port=$(printf '%s\n' "$proxies" | grep -F "\"$m\"" | grep -oE '"remotePort":[0-9]+' | head -1 | grep -oE '[0-9]+')
+  port=$(printf '%s\n' "$proxies" | grep -F "\"$m." | grep -oE '"remotePort":[0-9]+' | head -1 | grep -oE '[0-9]+')
   echo "  ssh -p ${port:-?} $USER@$IP   # $m"
 done
 echo
