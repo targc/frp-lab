@@ -31,11 +31,18 @@ if [ ! -f "$COMPOSE" ]; then
   COMPOSE="$TMP/docker-compose.yml"
 fi
 
-# start it (no-op if already running with this spec). -E keeps FRP_TOKEN/DASHBOARD_*
-# across sudo so compose can interpolate them into the inlined frps.toml. NOTE: that
-# config is a compose `configs: content:`, so to apply a CHANGED token/config on a
-# re-run you must add --force-recreate (a plain up -d keeps the old config mounted).
-sudo -E docker compose -f "$COMPOSE" up -d
+# start it (no-op if already running with this spec). compose interpolates these into
+# the inlined frps.toml, so they must reach the process: run docker directly when the
+# daemon is reachable (root / docker group), else via sudo with the vars passed ON THE
+# COMMAND LINE — `sudo -E` is refused by many sudoers configs, which silently drops them.
+# NOTE: frps.toml is a compose `configs: content:`, so to apply a CHANGED token/config on
+# a re-run you must add --force-recreate (a plain up -d keeps the old config mounted).
+RUN_ENV=(FRP_TOKEN="$FRP_TOKEN" DASHBOARD_USER="${DASHBOARD_USER:-admin}" DASHBOARD_PASSWORD="${DASHBOARD_PASSWORD:-admin}")
+if docker info >/dev/null 2>&1; then
+  env "${RUN_ENV[@]}" docker compose -f "$COMPOSE" up -d
+else
+  sudo "${RUN_ENV[@]}" docker compose -f "$COMPOSE" up -d
+fi
 
 echo "frps is up on :7000 (dashboard :7500). open 7000 + 5000-5500 in the firewall,"
 echo "keep 7500 closed — reach it via: ssh -L 7500:localhost:7500 <user>@<server>"
