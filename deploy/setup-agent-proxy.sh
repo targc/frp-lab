@@ -12,11 +12,14 @@ LOCAL_PORT="${LOCAL_PORT:-22}"  # local service to expose (22 = sshd)
 CFG=/etc/frp/frpc.toml
 [ -f "$CFG" ] || { echo "no $CFG — run ./setup-agent.sh first" >&2; exit 1; }
 
-# proxy name = LOCAL_PORT (unique within this client's user namespace). skip if already added.
-if grep -qE "name[[:space:]]*=[[:space:]]*\"${LOCAL_PORT}\"" "$CFG"; then
-  echo "proxy [${LOCAL_PORT}] already configured" >&2; exit 0
-fi
-sudo tee -a "$CFG" >/dev/null <<PROXY
+AGENT_NAME=$(sed -nE 's/^user[[:space:]]*=[[:space:]]*"(.*)"/\1/p' "$CFG")
+
+# proxy name = LOCAL_PORT (unique within this client's user namespace). safe to re-run:
+# append the block only if it isn't already there.
+if grep -qE '^name[[:space:]]*=[[:space:]]*"'"${LOCAL_PORT}"'"' "$CFG"; then
+  echo "proxy [${AGENT_NAME}.${LOCAL_PORT}] already in $CFG."
+else
+  sudo tee -a "$CFG" >/dev/null <<PROXY
 
 [[proxies]]
 name       = "${LOCAL_PORT}"
@@ -24,8 +27,10 @@ type       = "${TYPE}"
 localPort  = ${LOCAL_PORT}
 remotePort = 0
 PROXY
-sudo frpc reload -c "$CFG"
+  echo "added proxy [${AGENT_NAME}.${LOCAL_PORT}] (${TYPE} localPort ${LOCAL_PORT})."
+fi
 
-AGENT_NAME=$(sed -nE 's/^user[[:space:]]*=[[:space:]]*"(.*)"/\1/p' "$CFG")
-echo "added proxy [${AGENT_NAME}.${LOCAL_PORT}] (${TYPE} localPort ${LOCAL_PORT}). the server"
-echo "assigned a remote port from allowPorts — find it on the frps dashboard."
+# reload either way so the running client matches the config. reload (not restart)
+# keeps existing proxies' server-assigned ports; only a brand-new proxy gets one.
+sudo frpc reload -c "$CFG"
+echo "the server assigns each proxy's remote port from allowPorts — find it on the frps dashboard."
