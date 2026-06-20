@@ -22,27 +22,42 @@ On the public server:
 FRP_TOKEN=<long-random-secret> docker compose up -d   # starts frps on :7000
 ```
 
-Open `7000` **and** each agent's remote port (6001, 6002, …) in the firewall /
-cloud security group.
+Open `7000` **and** the agent port range (`5000–5500`, the `allowPorts` range) in
+the firewall / cloud security group.
+
+**Dashboard** (to see each agent's assigned port) is bound to `127.0.0.1:7500` on
+the server. Reach it through an SSH tunnel:
+
+```bash
+ssh -L 7500:localhost:7500 <user>@<server>      # then open in a browser:
+# http://admin:<FRP_TOKEN>@localhost:7500
+```
 
 ## 2. Agents
 
 On each box you want to reach (same `TOKEN` as the server):
 
 ```bash
-SERVER_ADDR=<server-public-ip> TOKEN=<same-secret> REMOTE_PORT=6001 ./agent.sh
+SERVER_ADDR=<server-public-ip> TOKEN=<same-secret> ./agent.sh
 ```
 
-Use a different `REMOTE_PORT` per box (6001, 6002, …). Then from anywhere:
+The **server assigns the remote port** (random, within its `allowPorts`) — you
+don't pick one. Find the agent's port on the dashboard, then from anywhere:
 
 ```bash
-ssh -p 6001 <user>@<server-public-ip>
+ssh -p <port> <user>@<server-public-ip>
 ```
+
+Defaults tunnel `sshd` (`TYPE=tcp`, `LOCAL_PORT=22`). Override to expose anything
+else on the box, e.g. a web app: `… LOCAL_PORT=80 ./agent.sh`.
 
 ## Notes
 
 - `frps` uses `network_mode: host` so it can bind each agent's remote port on
   demand — those ports aren't known when the container starts.
+- Agents send `remotePort = 0`; the server assigns a random port in `allowPorts`
+  (`5000–5500`). The agent never knows/needs its port — look it up on the
+  dashboard. frps doesn't log the assigned port (it logs the config value `0`).
 - `TOKEN` must match on server and every agent; it's the only thing stopping
   strangers from registering tunnels.
 - The agent box needs `sshd` running (it usually already does if you SSH to it).

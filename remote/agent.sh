@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Run on a box you want to reach. Tunnels its sshd:22 out to the frp server.
-#   SERVER_ADDR=1.2.3.4 TOKEN=samesecret REMOTE_PORT=6001 ./agent.sh
+# The server assigns the remote port (random, within its allowPorts) — you don't pick it.
+#   SERVER_ADDR=1.2.3.4 TOKEN=samesecret ./agent.sh                  # tunnel sshd:22
+#   SERVER_ADDR=1.2.3.4 TOKEN=samesecret LOCAL_PORT=80 ./agent.sh    # tunnel a web app
 set -euo pipefail
 
 FRP=0.69.1
 SERVER_ADDR="${SERVER_ADDR:?set SERVER_ADDR=<frp server public ip/host>}"
 TOKEN="${TOKEN:?set TOKEN=<same secret as the server>}"
-REMOTE_PORT="${REMOTE_PORT:?set REMOTE_PORT=<port on server -> this box ssh>}"
 SERVER_PORT="${SERVER_PORT:-7000}"
 NAME="${NAME:-$(hostname)}"
+TYPE="${TYPE:-tcp}"           # proxy type: tcp, udp, ...
+LOCAL_PORT="${LOCAL_PORT:-22}"  # local service to expose (22 = sshd)
 
 case "$(uname -m)" in
   x86_64) ARCH=amd64;; aarch64|arm64) ARCH=arm64;;
@@ -29,10 +32,10 @@ auth.method = "token"
 auth.token  = "${TOKEN}"
 
 [[proxies]]
-name       = "${NAME}-ssh"
-type       = "tcp"
-localPort  = 22
-remotePort = ${REMOTE_PORT}
+name       = "${NAME}-${LOCAL_PORT}"
+type       = "${TYPE}"
+localPort  = ${LOCAL_PORT}
+remotePort = 0
 CFG
 sudo tee /etc/systemd/system/frpc.service >/dev/null <<UNIT
 [Service]
@@ -44,4 +47,5 @@ UNIT
 sudo systemctl enable frpc >/dev/null 2>&1
 sudo systemctl restart frpc
 
-echo "ssh -p ${REMOTE_PORT} <user>@${SERVER_ADDR}   # reach this box through frp"
+echo "frpc up: [${NAME}-${LOCAL_PORT}] ${TYPE} localPort ${LOCAL_PORT}. the server"
+echo "assigned a remote port from allowPorts — find it on the frps dashboard."

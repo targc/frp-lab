@@ -5,16 +5,22 @@ configs:
       bindPort = 7000
       auth.method = "token"
       auth.token  = "${FRP_TOKEN:?set FRP_TOKEN}"
-      # optional: only allow agents to request ports in this range
-      # allowPorts = [{ start = 6000, end = 6100 }]
+      # agents send remotePort = 0; server hands out a random port in this range
+      allowPorts = [{ start = 5000, end = 5500 }]
+      # admin API + dashboard to see each agent's assigned port. localhost-only
+      # on the server (it's a public box) — reach via SSH tunnel; pw = FRP_TOKEN
+      webServer.addr = "127.0.0.1"
+      webServer.port = 7500
+      webServer.user = "admin"
+      webServer.password = "${FRP_TOKEN:?set FRP_TOKEN}"
 
 services:
   frps:
     image: snowdreamtech/frps:0.69.1-alpine
     container_name: frps
     restart: unless-stopped
-    # host networking: frps binds each agent's remote port (6001, 6002, ...) on
-    # demand, so we can't know/publish them up front.
+    # host networking: frps binds each agent's (server-assigned) remote port in
+    # 5000-5500 on demand, so we can't know/publish them up front.
     network_mode: host
     configs:
       - source: frps
