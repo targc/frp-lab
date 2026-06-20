@@ -8,7 +8,7 @@ set -euo pipefail
 
 KEY=$(cat ~/.ssh/id_ed25519.pub)
 TOKEN="${TOKEN:-labtoken}"                         # shared frp token (server + agents)
-DEPLOY="$(cd "$(dirname "$0")/../deploy" && pwd)"  # the artifacts we exercise
+DEPLOY="$(cd "$(dirname "$0")/../../deploy" && pwd)"  # the artifacts we exercise
 
 SERVER=frp-lab-v2-server
 AGENTS=(frp-lab-v2-agent-1 frp-lab-v2-agent-2)

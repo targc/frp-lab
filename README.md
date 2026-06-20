@@ -10,15 +10,18 @@ frp-lab-agent-1  runs frpc + sshd  -> reachable at  frp-lab-server:<server-assig
 frp-lab-agent-2  runs frpc + sshd  -> reachable at  frp-lab-server:<server-assigned>
 ```
 
-- [`local/`](local/) — the OrbStack lab: spins up 3 VMs and wires them together.
+- [`examples/local/`](examples/local/) — OrbStack lab: 3 VMs wired together with
+  inline frp config.
+- [`examples/local-v2/`](examples/local-v2/) — same OrbStack lab but running the
+  real `deploy/` artifacts (an integration test of `deploy/`).
 - [`deploy/`](deploy/) — the real-world variant: Dockerized `frps` on a public
   server + `frpc` agents on NAT'd boxes (token auth, see [deploy/README](deploy/README.md)).
 
 ## Use (local lab)
 
 ```bash
-./local/setup.sh        # make the 3 VMs, install frp, start it; prints the ssh commands
-./local/teardown.sh     # delete them
+./examples/local/setup.sh        # make the 3 VMs, install frp, start it; prints the ssh commands
+./examples/local/teardown.sh     # delete them
 ```
 
 `setup.sh` prints the real `ssh -p <port> <you>@<ip>` lines and the dashboard URL
