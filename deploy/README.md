@@ -23,14 +23,17 @@ FRP_TOKEN=<long-random-secret> docker compose up -d   # starts frps on :7000
 ```
 
 Open `7000` **and** the agent port range (`5000–5500`, the `allowPorts` range) in
-the firewall / cloud security group.
+the firewall / cloud security group. **Keep `7500` (the dashboard) closed** — it
+serves basic-auth over plain HTTP.
 
-**Dashboard** (to see each agent's assigned port) is bound to `127.0.0.1:7500` on
-the server. Reach it through an SSH tunnel:
+**Dashboard** (to see each agent's assigned port) listens on `:7500` on the host.
+Login defaults to `admin` / `admin`; override with `DASHBOARD_USER` /
+`DASHBOARD_PASSWORD` (separate from the frp `FRP_TOKEN`). With `7500` firewalled
+off, reach it over an SSH tunnel:
 
 ```bash
 ssh -L 7500:localhost:7500 <user>@<server>      # then open in a browser:
-# http://localhost:7500   (login: admin / <FRP_TOKEN>)
+# http://localhost:7500   (login: admin / admin)
 ```
 
 Don't inline the credentials in the URL (`http://admin:pw@…`) — the dashboard's
@@ -75,3 +78,6 @@ ssh -p <port> <user>@<server-public-ip>
   strangers from registering tunnels.
 - The agent box needs `sshd` running (it usually already does if you SSH to it).
 - `setup_agent.sh` assumes a systemd Linux host; frp version is pinned via `FRP`.
+- frps.toml is inlined via Compose `configs: content:`. After editing it, re-run
+  `docker compose up -d --force-recreate` — a plain `up -d` won't pick up the
+  changed config.

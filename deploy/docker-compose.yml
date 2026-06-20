@@ -7,12 +7,13 @@ configs:
       auth.token  = "${FRP_TOKEN:?set FRP_TOKEN}"
       # agents send remotePort = 0; server hands out a random port in this range
       allowPorts = [{ start = 5000, end = 5500 }]
-      # admin API + dashboard to see each agent's assigned port. localhost-only
-      # on the server (it's a public box) — reach via SSH tunnel; pw = FRP_TOKEN
-      webServer.addr = "127.0.0.1"
+      # admin API + dashboard to see each agent's assigned port. bound on the host
+      # (network_mode: host) — keep :7500 OUT of the firewall. login defaults to
+      # admin / admin; override with DASHBOARD_USER / DASHBOARD_PASSWORD.
+      webServer.addr = "0.0.0.0"
       webServer.port = 7500
-      webServer.user = "admin"
-      webServer.password = "${FRP_TOKEN:?set FRP_TOKEN}"
+      webServer.user = "${DASHBOARD_USER:-admin}"
+      webServer.password = "${DASHBOARD_PASSWORD:-admin}"
 
 services:
   frps:
