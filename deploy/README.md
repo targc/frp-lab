@@ -57,6 +57,13 @@ LOCAL_PORT=22 ./setup_agent_proxy.sh            # tunnel sshd
 TYPE=tcp LOCAL_PORT=80 ./setup_agent_proxy.sh   # tunnel a web app
 ```
 
+For a box that isn't ssh-ready yet, `setup_agent_proxy_with_ssh.sh` installs sshd
+and authorizes your key(s) first, then exposes sshd:
+
+```bash
+PUBKEY="$(cat ~/.ssh/id_ed25519.pub)" ./setup_agent_proxy_with_ssh.sh
+```
+
 Each proxy appends to `frpc.toml` and hot-reloads (`frpc reload`), so adding one
 doesn't disturb the ports of services already exposed. The **server assigns each
 remote port** (random, within `allowPorts`) — you don't pick one. The dashboard
