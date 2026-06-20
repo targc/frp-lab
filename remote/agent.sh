@@ -12,7 +12,7 @@ SERVER_PORT="${SERVER_PORT:-7000}"
 AGENT_NAME="${AGENT_NAME:-$(hostname)}"  # frp user: namespaces this client's proxies
 TYPE="${TYPE:-tcp}"                      # proxy type: tcp, udp, ...
 LOCAL_PORT="${LOCAL_PORT:-22}"           # local service to expose (22 = sshd)
-PROXY_NAME="${PROXY_NAME:-$LOCAL_PORT}"  # per-service name; server shows ${AGENT_NAME}.${PROXY_NAME}
+# proxy name = LOCAL_PORT; with the user field, dashboard shows ${AGENT_NAME}.${LOCAL_PORT}
 
 case "$(uname -m)" in
   x86_64) ARCH=amd64;; aarch64|arm64) ARCH=arm64;;
@@ -34,7 +34,7 @@ auth.method = "token"
 auth.token  = "${TOKEN}"
 
 [[proxies]]
-name       = "${PROXY_NAME}"
+name       = "${LOCAL_PORT}"
 type       = "${TYPE}"
 localPort  = ${LOCAL_PORT}
 remotePort = 0
@@ -49,5 +49,5 @@ UNIT
 sudo systemctl enable frpc >/dev/null 2>&1
 sudo systemctl restart frpc
 
-echo "frpc up: [${AGENT_NAME}.${PROXY_NAME}] ${TYPE} localPort ${LOCAL_PORT}. the server"
+echo "frpc up: [${AGENT_NAME}.${LOCAL_PORT}] ${TYPE} localPort ${LOCAL_PORT}. the server"
 echo "assigned a remote port from allowPorts — find it on the frps dashboard."

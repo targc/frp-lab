@@ -54,8 +54,7 @@ ssh -p <port> <user>@<server-public-ip>
 Defaults tunnel `sshd` (`TYPE=tcp`, `LOCAL_PORT=22`). Override to expose anything
 else on the box, e.g. a web app: `… LOCAL_PORT=80 ./agent.sh`. `AGENT_NAME` (frp
 `user`, defaults to the hostname) namespaces a box's proxies — the dashboard shows
-`${AGENT_NAME}.${PROXY_NAME}`, so `AGENT_NAME=web01` gives `web01.22`, `web01.80`,
-etc. `PROXY_NAME` defaults to the local port; override it for a friendlier label.
+`${AGENT_NAME}.${LOCAL_PORT}`, so `AGENT_NAME=web01` gives `web01.22`, `web01.80`.
 
 ## Notes
 
