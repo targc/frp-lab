@@ -8,6 +8,9 @@ set -euo pipefail
 PUBKEY="${PUBKEY:?set PUBKEY=<contents of your id_*.pub> (one key per line)}"
 LOCAL_PORT="${LOCAL_PORT:-22}"          # the sshd port to expose
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# minimal/CI environments (and some sudo/systemd contexts) don't export HOME; derive it
+# from the passwd entry so `set -u` doesn't trip and keys land in the right account.
+HOME="${HOME:-$(getent passwd "$(id -u)" | cut -d: -f6)}"
 
 # 1. sshd running + your key(s) authorized for the current user
 command -v sshd >/dev/null 2>&1 || [ -x /usr/sbin/sshd ] || \
