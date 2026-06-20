@@ -1,16 +1,16 @@
-# remote
+# deploy
 
 Real-world frp: `frps` runs in **Docker** on a public server; each box you want
 to reach runs `frpc` and tunnels its SSH out to that server. Then you SSH in
-from anywhere via the server's public IP.
+from anywhere via the server's public IP, on a server-assigned port.
 
 ```
 public server (Docker)        boxes behind NAT/firewall
 ┌─────────────────┐           ┌──────────────┐
-│ frps  :7000     │◄──────────│ frpc + sshd  │  -> ssh -p 6001 user@server
+│ frps  :7000     │◄──────────│ frpc + sshd  │  -> ssh -p <port> user@server
 │ (docker compose)│◄────────┐ └──────────────┘
 └─────────────────┘         │ ┌──────────────┐
-                            └─│ frpc + sshd  │  -> ssh -p 6002 user@server
+                            └─│ frpc + sshd  │  -> ssh -p <port> user@server
                               └──────────────┘
 ```
 
@@ -38,23 +38,31 @@ own API fetch then fails with "URL cannot include credentials". Use the login pr
 
 ## 2. Agents
 
-On each box you want to reach (same `TOKEN` as the server):
+Two steps per box (same `TOKEN` as the server). First, connect the frp client —
+this sets up the connection but exposes nothing yet:
 
 ```bash
 SERVER_ADDR=<server-public-ip> TOKEN=<same-secret> ./setup_agent.sh
 ```
 
-The **server assigns the remote port** (random, within its `allowPorts`) — you
-don't pick one. Find the agent's port on the dashboard, then from anywhere:
+`AGENT_NAME` (frp `user`, defaults to the hostname) namespaces this box's proxies.
+
+Then expose a service — run once per service you want reachable:
+
+```bash
+LOCAL_PORT=22 ./setup_agent_proxy.sh            # tunnel sshd
+TYPE=tcp LOCAL_PORT=80 ./setup_agent_proxy.sh   # tunnel a web app
+```
+
+Each proxy appends to `frpc.toml` and hot-reloads (`frpc reload`), so adding one
+doesn't disturb the ports of services already exposed. The **server assigns each
+remote port** (random, within `allowPorts`) — you don't pick one. The dashboard
+shows `${AGENT_NAME}.${LOCAL_PORT}` (e.g. `web01.22`, `web01.80`); find the port
+there, then from anywhere:
 
 ```bash
 ssh -p <port> <user>@<server-public-ip>
 ```
-
-Defaults tunnel `sshd` (`TYPE=tcp`, `LOCAL_PORT=22`). Override to expose anything
-else on the box, e.g. a web app: `… LOCAL_PORT=80 ./setup_agent.sh`. `AGENT_NAME` (frp
-`user`, defaults to the hostname) namespaces a box's proxies — the dashboard shows
-`${AGENT_NAME}.${LOCAL_PORT}`, so `AGENT_NAME=web01` gives `web01.22`, `web01.80`.
 
 ## Notes
 
