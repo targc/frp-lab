@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install + run the frp client on a box you want to reach. Connects to the server
-# only — NO proxy yet. Expose a service with ./setup_agent_proxy.sh afterwards.
-#   SERVER_ADDR=1.2.3.4 TOKEN=samesecret ./setup_agent.sh
+# only — NO proxy yet. Expose a service with ./setup-agent-proxy.sh afterwards.
+#   SERVER_ADDR=1.2.3.4 TOKEN=samesecret ./setup-agent.sh
 set -euo pipefail
 
 FRP=0.69.1
@@ -21,7 +21,7 @@ curl -fsSL "https://github.com/fatedier/frp/releases/download/v$FRP/frp_${FRP}_l
 sudo install -m755 "frp_${FRP}_linux_${ARCH}/frpc" /usr/local/bin/frpc
 sudo mkdir -p /etc/frp
 
-# base config, no proxies yet. webServer = local admin so setup_agent_proxy.sh can
+# base config, no proxies yet. webServer = local admin so setup-agent-proxy.sh can
 # `frpc reload` to add proxies without re-registering (and re-porting) existing ones.
 sudo tee /etc/frp/frpc.toml >/dev/null <<CFG
 serverAddr = "${SERVER_ADDR}"
@@ -43,4 +43,4 @@ sudo systemctl enable frpc >/dev/null 2>&1
 sudo systemctl restart frpc
 
 echo "frpc connected as user [${AGENT_NAME}], no proxy yet."
-echo "expose a service:  LOCAL_PORT=22 ./setup_agent_proxy.sh"
+echo "expose a service:  LOCAL_PORT=22 ./setup-agent-proxy.sh"

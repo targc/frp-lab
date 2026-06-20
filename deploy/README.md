@@ -45,7 +45,7 @@ Two steps per box (same `TOKEN` as the server). First, connect the frp client �
 this sets up the connection but exposes nothing yet:
 
 ```bash
-SERVER_ADDR=<server-public-ip> TOKEN=<same-secret> ./setup_agent.sh
+SERVER_ADDR=<server-public-ip> TOKEN=<same-secret> ./setup-agent.sh
 ```
 
 `AGENT_NAME` (frp `user`, defaults to the hostname) namespaces this box's proxies.
@@ -53,15 +53,15 @@ SERVER_ADDR=<server-public-ip> TOKEN=<same-secret> ./setup_agent.sh
 Then expose a service — run once per service you want reachable:
 
 ```bash
-LOCAL_PORT=22 ./setup_agent_proxy.sh            # tunnel sshd
-TYPE=tcp LOCAL_PORT=80 ./setup_agent_proxy.sh   # tunnel a web app
+LOCAL_PORT=22 ./setup-agent-proxy.sh            # tunnel sshd
+TYPE=tcp LOCAL_PORT=80 ./setup-agent-proxy.sh   # tunnel a web app
 ```
 
-For a box that isn't ssh-ready yet, `setup_agent_proxy_with_ssh.sh` installs sshd
+For a box that isn't ssh-ready yet, `setup-agent-proxy-with-ssh.sh` installs sshd
 and authorizes your key(s) first, then exposes sshd:
 
 ```bash
-PUBKEY="$(cat ~/.ssh/id_ed25519.pub)" ./setup_agent_proxy_with_ssh.sh
+PUBKEY="$(cat ~/.ssh/id_ed25519.pub)" ./setup-agent-proxy-with-ssh.sh
 ```
 
 Each proxy appends to `frpc.toml` and hot-reloads (`frpc reload`), so adding one
@@ -79,7 +79,7 @@ ssh -p <port> <user>@<server-public-ip>
 On an agent box, remove the frp client (leaves sshd / your keys alone):
 
 ```bash
-./uninstall.sh
+./uninstall-agent.sh
 ```
 
 Tear down the server with `docker compose down` where `docker-compose.yml` lives.
@@ -94,7 +94,7 @@ Tear down the server with `docker compose down` where `docker-compose.yml` lives
 - `TOKEN` must match on server and every agent; it's the only thing stopping
   strangers from registering tunnels.
 - The agent box needs `sshd` running (it usually already does if you SSH to it).
-- `setup_agent.sh` assumes a systemd Linux host; frp version is pinned via `FRP`.
+- `setup-agent.sh` assumes a systemd Linux host; frp version is pinned via `FRP`.
 - frps.toml is inlined via Compose `configs: content:`. After editing it, re-run
   `docker compose up -d --force-recreate` — a plain `up -d` won't pick up the
   changed config.

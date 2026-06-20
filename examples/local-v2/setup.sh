@@ -2,7 +2,7 @@
 # Like local/ (OrbStack VMs you ssh into through frp) but exercises the real
 # deploy/ artifacts instead of inline config:
 #   - server VM runs frps via deploy/docker-compose.yml (Docker)
-#   - agent VMs run deploy/setup_agent.sh + deploy/setup_agent_proxy_with_ssh.sh
+#   - agent VMs run deploy/setup-agent.sh + deploy/setup-agent-proxy-with-ssh.sh
 # Same end result: ssh -p <server-assigned-port> into each agent VM.
 set -euo pipefail
 
@@ -27,17 +27,17 @@ orb -m "$SERVER" -u root bash -c "
 "
 IP=$(orb -m "$SERVER" hostname -I | awk '{print $1}')
 
-# 3. agents: copy the deploy/ scripts in and run them. setup_agent.sh connects the
-# client; setup_agent_proxy_with_ssh.sh installs sshd, authorizes our key, exposes it.
+# 3. agents: copy the deploy/ scripts in and run them. setup-agent.sh connects the
+# client; setup-agent-proxy-with-ssh.sh installs sshd, authorizes our key, exposes it.
 # (copied in rather than piped because with_ssh calls its sibling by path)
 for m in "${AGENTS[@]}"; do
   orb -m "$m" -u root mkdir -p /opt/frp-agent
-  for s in setup_agent.sh setup_agent_proxy.sh setup_agent_proxy_with_ssh.sh; do
+  for s in setup-agent.sh setup-agent-proxy.sh setup-agent-proxy-with-ssh.sh; do
     orb -m "$m" -u root tee "/opt/frp-agent/$s" >/dev/null < "$DEPLOY/$s"
   done
   orb -m "$m" -u root bash -c 'chmod +x /opt/frp-agent/*.sh'
-  orb -m "$m" env SERVER_ADDR="$IP" TOKEN="$TOKEN" AGENT_NAME="$m" /opt/frp-agent/setup_agent.sh
-  orb -m "$m" env PUBKEY="$KEY" /opt/frp-agent/setup_agent_proxy_with_ssh.sh
+  orb -m "$m" env SERVER_ADDR="$IP" TOKEN="$TOKEN" AGENT_NAME="$m" /opt/frp-agent/setup-agent.sh
+  orb -m "$m" env PUBKEY="$KEY" /opt/frp-agent/setup-agent-proxy-with-ssh.sh
 done
 
 # 4. discover the server-assigned ports from the frps dashboard API (on the server VM)

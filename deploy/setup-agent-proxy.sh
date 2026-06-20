@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Expose one local service through an already-running frp client (run ./setup_agent.sh
+# Expose one local service through an already-running frp client (run ./setup-agent.sh
 # first). Appends a proxy to frpc.toml and hot-reloads — existing proxies keep their
 # server-assigned ports. The server picks this proxy's remote port (random, allowPorts).
-#   LOCAL_PORT=22 ./setup_agent_proxy.sh            # tunnel sshd
-#   TYPE=tcp LOCAL_PORT=80 ./setup_agent_proxy.sh   # tunnel a web app
+#   LOCAL_PORT=22 ./setup-agent-proxy.sh            # tunnel sshd
+#   TYPE=tcp LOCAL_PORT=80 ./setup-agent-proxy.sh   # tunnel a web app
 set -euo pipefail
 
 TYPE="${TYPE:-tcp}"             # proxy type: tcp, udp, ...
 LOCAL_PORT="${LOCAL_PORT:-22}"  # local service to expose (22 = sshd)
 
 CFG=/etc/frp/frpc.toml
-[ -f "$CFG" ] || { echo "no $CFG — run ./setup_agent.sh first" >&2; exit 1; }
+[ -f "$CFG" ] || { echo "no $CFG — run ./setup-agent.sh first" >&2; exit 1; }
 
 # proxy name = LOCAL_PORT (unique within this client's user namespace). skip if already added.
 if grep -qE "name[[:space:]]*=[[:space:]]*\"${LOCAL_PORT}\"" "$CFG"; then

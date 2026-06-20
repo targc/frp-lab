@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Remove the frp client (frpc) from an agent box — undoes setup_agent.sh and the
-# setup_agent_proxy*.sh scripts. Leaves sshd and your authorized_keys untouched.
-#   ./uninstall.sh
+# Remove the frp client (frpc) from an agent box — undoes setup-agent.sh and the
+# setup-agent-proxy*.sh scripts. Leaves sshd and your authorized_keys untouched.
+#   ./uninstall-agent.sh
 # (server teardown is separate: `docker compose down` where docker-compose.yml lives)
 set -euo pipefail
 
